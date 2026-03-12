@@ -2,12 +2,14 @@ import sys
 import math
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
                                 QHBoxLayout, QPushButton, QLabel, QSlider, QComboBox)
-from PySide6.QtCore import Qt, QTimer, QElapsedTimer
+from PySide6.QtCore import Qt, QTimer, QElapsedTimer, Signal
 from PySide6.QtGui import QPainter, QColor, QRadialGradient, QFont, QPen, QBrush
 
 
 class BreathingCircle(QWidget):
     """呼吸动画圆圈组件"""
+    breathing_started = Signal()  # 准备阶段结束，正式开始呼吸时发出
+    
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setMinimumSize(400, 400)
@@ -16,7 +18,7 @@ class BreathingCircle(QWidget):
         # 动画参数
         self.current_scale = 0.5  # 当前缩放比例（0.5 = 休息大小）
         self.target_scale = 0.5
-        self.phase = "ready"  # ready, inhale, hold, exhale, hold_empty
+        self.phase = "ready"  # ready, preparing, inhale, hold, exhale, hold_empty
         self.phase_progress = 0.0  # 当前阶段进度 0-1
         
         # 颜色和效果
@@ -35,9 +37,41 @@ class BreathingCircle(QWidget):
         self.accumulated_time = 0  # 当前阶段已过去的时间
         self.running = False  # 避免首次绘制时 AttributeError，确保 painter.end() 能执行
         
-    def start_animation(self, pattern):
+        # 准备阶段闪烁
+        self.preparing = False
+        self.blink_visible = True
+        self.prepare_timer = QTimer(self)
+        self.prepare_timer.timeout.connect(self.on_prepare_timeout)
+        self.blink_timer = QTimer(self)
+        self.blink_timer.timeout.connect(self.toggle_blink)
+        
+    def start_preparing(self, pattern):
+        """开始准备阶段（2秒闪烁）"""
+        self.pattern = pattern
+        self.preparing = True
+        self.phase = "preparing"
+        self.blink_visible = True
+        self.blink_timer.start(300)  # 每300毫秒切换一次闪烁状态
+        self.prepare_timer.start(2000)  # 2秒后进入正式呼吸
+        self.update()
+        
+    def toggle_blink(self):
+        """切换闪烁状态"""
+        self.blink_visible = not self.blink_visible
+        self.update()
+        
+    def on_prepare_timeout(self):
+        """准备阶段结束，开始正式呼吸"""
+        self.prepare_timer.stop()
+        self.blink_timer.stop()
+        self.preparing = False
+        self.blink_visible = True
+        self.start_animation()
+        self.breathing_started.emit()
+        
+    def start_animation(self):
         """开始呼吸动画"""
-        self.pattern = pattern  # [(阶段名, 持续时间秒, 目标缩放), ...]
+        # pattern已经在start_preparing中设置
         self.current_step = 0
         self.phase_progress = 0.0
         self.running = True
@@ -55,9 +89,13 @@ class BreathingCircle(QWidget):
     def stop_animation(self):
         """停止动画"""
         self.running = False
+        self.preparing = False
         self.animation_timer.stop()
+        self.prepare_timer.stop()
+        self.blink_timer.stop()
         self.phase = "ready"
         self.current_scale = 0.5
+        self.blink_visible = True
         self.update()
         
     def update_animation(self):
@@ -125,6 +163,11 @@ class BreathingCircle(QWidget):
                 status_text = "屏息"
                 instruction = "保持空虚状态..."
                 sub_text = f"{self.pattern[self.current_step][1]}秒"
+            elif self.phase == "preparing":
+                color = self.base_color
+                status_text = "准备" if self.blink_visible else ""
+                instruction = "即将开始..."
+                sub_text = ""
             else:
                 color = self.base_color
                 status_text = "准备"
@@ -218,6 +261,7 @@ class BreathingAssistant(QMainWindow):
         
         # 呼吸圆圈
         self.circle = BreathingCircle()
+        self.circle.breathing_started.connect(self.on_breathing_started)
         layout.addWidget(self.circle, alignment=Qt.AlignCenter)
         
         # 模式选择
@@ -354,12 +398,17 @@ class BreathingAssistant(QMainWindow):
         self.info_label.setText(self.get_mode_description(index))
         
     def start_breathing(self):
-        self.circle.start_animation(self.current_pattern)
+        self.circle.start_preparing(self.current_pattern)
         self.start_btn.setEnabled(False)
         self.stop_btn.setEnabled(True)
         self.mode_combo.setEnabled(False)
         
         # 计算周期总时长
+        total_time = sum(step[1] for step in self.current_pattern)
+        self.stats_label.setText(f"准备中... 周期时长: {total_time}秒")
+        
+    def on_breathing_started(self):
+        """准备阶段结束，正式开始呼吸"""
         total_time = sum(step[1] for step in self.current_pattern)
         self.stats_label.setText(f"呼吸练习进行中... 周期时长: {total_time}秒")
         
