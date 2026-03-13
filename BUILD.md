@@ -1,6 +1,6 @@
 # 打包说明 (PyInstaller - Windows)
 
-使用 PyInstaller 将「深呼吸辅助工具」打包为 Windows 单文件或单目录 exe。
+使用 PyInstaller 将「深呼吸辅助工具」打包为 Windows 单文件或单目录 exe。项目已提供 `logo.ico` 作为应用程序图标，可在打包时使用 `--icon=logo.ico` 参数。
 
 ## 环境准备
 
@@ -19,12 +19,13 @@ pip install pyinstaller
 生成一个单独的 exe，运行时不弹出黑色命令行窗口：
 
 ```bash
-pyinstaller --onefile --windowed --name "深呼吸辅助工具" breathing_assistant.py
+pyinstaller --onefile --windowed --name "深呼吸辅助工具" --icon=logo.ico breathing_assistant.py
 ```
 
 - `--onefile`：打包成单个 exe
 - `--windowed`：不显示控制台窗口（GUI 程序推荐）
 - `--name`：生成的 exe 名称
+- `--icon=logo.ico`：使用项目根目录的 `logo.ico` 作为应用程序图标
 
 ---
 
@@ -33,10 +34,11 @@ pyinstaller --onefile --windowed --name "深呼吸辅助工具" breathing_assist
 生成一个文件夹，内含 exe 和依赖，启动速度通常更快：
 
 ```bash
-pyinstaller --onedir --windowed --name "深呼吸辅助工具" breathing_assistant.py
+pyinstaller --onedir --windowed --name "深呼吸辅助工具" --icon=logo.ico breathing_assistant.py
 ```
 
 - `--onedir`：输出为目录，exe 与 dll 等在同一文件夹
+- `--icon=logo.ico`：使用项目根目录的 `logo.ico` 作为应用程序图标
 
 ---
 
@@ -45,15 +47,16 @@ pyinstaller --onedir --windowed --name "深呼吸辅助工具" breathing_assista
 若运行 exe 报错缺少 Qt 插件或 DLL，可使用：
 
 ```bash
-pyinstaller --onefile --windowed --name "深呼吸辅助工具" --collect-all PySide6 breathing_assistant.py
+pyinstaller --onefile --windowed --name "深呼吸辅助工具" --icon=logo.ico --collect-all PySide6 breathing_assistant.py
 ```
 
 - `--collect-all PySide6`：打包 PySide6 的插件与资源，体积更大但减少缺文件问题。
+- `--icon=logo.ico`：使用项目根目录的 `logo.ico` 作为应用程序图标
 
 单目录版本同理：
 
 ```bash
-pyinstaller --onedir --windowed --name "深呼吸辅助工具" --collect-all PySide6 breathing_assistant.py
+pyinstaller --onedir --windowed --name "深呼吸辅助工具" --icon=logo.ico --collect-all PySide6 breathing_assistant.py
 ```
 
 ---

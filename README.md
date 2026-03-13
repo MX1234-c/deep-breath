@@ -38,8 +38,15 @@ python breathing_assistant.py
 breathing-assistant/
 ├── breathing_assistant.py   # 主程序入口（呼吸辅助 GUI）
 ├── README.md                # 说明文档
-└── requirements.txt        # 依赖（可选）
+├── requirements.txt        # 依赖（可选）
+└── logo.ico                # 应用程序图标（用于打包）
 ```
+
+## 打包发布
+
+如需将应用打包为独立的 Windows 可执行文件（exe），可使用 PyInstaller。项目已提供 `logo.ico` 作为应用程序图标。
+
+详细打包步骤请参阅 [BUILD.md](BUILD.md)。
 
 ## 使用说明
 
